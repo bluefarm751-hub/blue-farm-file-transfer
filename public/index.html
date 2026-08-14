@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <title>Blue Farm File Transfer</title>
+  <link rel="icon" type="image/png" href="icon-any-192.png">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- PWA / Installable App -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0868e8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Blue Farm">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+
+<body>
+
+  <!-- LOGIN OVERLAY -->
+  <div id="loginOverlay" style="display:none;">
+    <div class="login-box" id="loginBox">
+      <div class="login-logo">
+        <img src="logo.png" alt="Blue Farm Logo">
+      </div>
+      <h1>Blue Farm</h1>
+      <p>File Transfer</p>
+      <input type="text" id="userIdInput" placeholder="Enter your ID" autofocus autocomplete="username">
+      <input type="password" id="passwordInput" placeholder="Enter your Password" autocomplete="current-password">
+      <div id="loginError" class="login-error"></div>
+      <button id="loginBtn"><span id="loginBtnText">Login</span><span id="loginBtnSpinner" class="btn-spinner" style="display:none;"></span></button>
+      <small>Contact your admin if you don't have an ID &amp; password.</small>
+    </div>
+  </div>
+
+  <!-- LOADING SCREEN (small, brief, non-blocking - shown on page load/refresh) -->
+  <div id="loadingScreen">
+    <div class="loading-content">
+      <div class="loading-cow">🐄</div>
+    </div>
+  </div>
+
+  <!-- LOGIN LOADING SCREEN (full screen, shown while logging in) -->
+  <div id="loginLoadingScreen" style="display:none;">
+    <div class="login-loading-content">
+      <div class="loading-cow">🐄</div>
+      <div class="loading-spinner"></div>
+      <p>Logging in...</p>
+    </div>
+  </div>
+
+  <!-- REFRESH LOADER -->
+  <div id="refreshLoader">
+    <div class="refresh-cow">🐄</div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div class="app" id="appContainer" style="display:none;">
+
+    <!-- HEADER -->
+    <header class="top-header">
+      <div class="brand">
+        <img src="logo.png" class="brand-logo" alt="Blue Farm Logo">
+        <div>
+          <h1>Blue Farm</h1>
+          <p>Growing Together, Feeding Tomorrow.</p>
+        </div>
+      </div>
+      <div class="header-center">
+        <div class="pc-status">
+          🖥️
+          <div>
+            <small>Logged in as:</small>
+            <strong id="currentUserDisplay">User</strong>
+          </div>
+        </div>
+        <div class="connected">
+          <span></span> Connected 📶
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="time-box">
+          <strong id="clock">10:30 AM</strong>
+          <small id="date">July 17, 2025</small>
+        </div>
+        <button id="ringToggleBtn" class="ring-btn" title="Notification ring">
+          <span id="ringIcon">🔔</span>
+        </button>
+        <button id="installBtn" class="install-btn">
+          ⬇️
+          <div>
+            <strong>Download</strong>
+            <small>Install this app</small>
+          </div>
+        </button>
+        <button id="logoutBtn" class="switch-pc">
+          🚪
+          <div>
+            <strong>Logout</strong>
+            <small>Switch User</small>
+          </div>
+        </button>
+      </div>
+    </header>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <button class="nav-item nav-dashboard active" onclick="showDashboard(this)">🏠 <span>Dashboard</span></button>
+      <button class="nav-item nav-inbox" onclick="showInbox(this)">📥 <span>Inbox (Received)</span> <b id="inboxNotification"></b></button>
+      <button class="nav-item nav-outbox" onclick="showOutbox(this)">📤 <span>Outbox (Sent)</span></button>
+      <button class="nav-item nav-send" onclick="showSendFile(this)">☁️ <span>Send</span></button>
+      <button class="nav-item nav-settings" onclick="showSettings(this)">⚙️ <span>Settings</span></button>
+      <button class="nav-item nav-about" onclick="showAbout(this)">ℹ️ <span>About</span></button>
+      <div class="farm-picture">🐄 <div>🏠 🌾</div></div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- DASHBOARD -->
+      <div id="dashboardView" class="page-view">
+        <h2 class="welcome">Welcome to <span>Blue Farm</span> File Transfer</h2>
+        <p class="subtitle">Send messages, voice notes &amp; files instantly, and view, download &amp; print on the other end.</p>
+        <div class="features">
+          <div class="feature secure">🛡️ <div><h3>Secure Transfer</h3><p>Files are transferred securely within your network.</p></div></div>
+          <div class="feature fast">⚡ <div><h3>Fast &amp; Easy</h3><p>Send files in seconds.</p></div></div>
+          <div class="feature print">🖨️ <div><h3>Print Directly</h3><p>Print files directly from the other PC.</p></div></div>
+        </div>
+      </div>
+
+      <!-- INBOX -->
+      <div id="inboxView" class="page-view" style="display: none;">
+        <div class="page-header">
+          <div class="round-icon receive-icon">📥</div>
+          <div><h2>Inbox (Received Items)</h2><p>Messages, files and voice recordings sent to you.</p></div>
+        </div>
+        <div class="received-box">
+          <div class="file-picture" id="emptyText">📄 📊 🖼️<br>No items received yet.</div>
+          <div id="inboxList"></div>
+        </div>
+        <button id="deleteAllBtn" class="delete-all-btn" onclick="deleteAllFiles()" style="display: none;">🗑️ Delete All Files</button>
+      </div>
+
+      <!-- OUTBOX -->
+      <div id="outboxView" class="page-view" style="display: none;">
+        <div class="page-header">
+          <div class="round-icon send-icon">📤</div>
+          <div><h2>Outbox (Sent Items)</h2><p>Messages, files and voice recordings you have sent.</p></div>
+        </div>
+        <div class="received-box">
+          <div class="file-picture" id="emptyTextOutbox">📤 📊 🖼️<br>Nothing sent yet.</div>
+          <div id="outboxList"></div>
+        </div>
+        <button id="deleteAllBtnOutbox" class="delete-all-btn" onclick="deleteAllFiles()" style="display: none;">🗑️ Delete All Sent Items</button>
+      </div>
+
+      <!-- DELETE PROGRESS (shared) -->
+      <div id="deleteProgress" class="sending-progress">
+        <div class="sending-box">
+          <div class="sending-icon">🗑️</div>
+          <h2>Deleting</h2>
+          <p id="deleteFileName">Please wait...</p>
+          <div class="progress-track"><div id="deleteProgressBar" class="progress-bar"></div></div>
+          <div id="deletePercentage" class="sending-percentage">0%</div>
+          <div id="deleteStatus" class="sending-status">Removing securely...</div>
+        </div>
+      </div>
+
+      <!-- SENDING PROGRESS (shared) -->
+      <div id="sendingProgress" class="sending-progress">
+        <div class="sending-box">
+          <div class="sending-icon">📤</div>
+          <h2 id="sendingTitle">Sending</h2>
+          <p id="sendingFileName">Please wait while your content is being transferred...</p>
+          <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+          <div id="sendingPercentage" class="sending-percentage">0%</div>
+          <div id="sendingStatus" class="sending-status">Sending...</div>
+        </div>
+      </div>
+
+      <!-- SEND -->
+      <div id="sendView" class="page-view send-view" style="display:none;">
+        <div class="page-header compact-header">
+          <div class="round-icon send-icon">☁️</div>
+          <div><h2>Send</h2><p>Pick a person, write, attach or record — one button sends it all.</p></div>
+        </div>
+
+        <div class="composer">
+          <div class="composer-to">
+            <span class="to-label">To</span>
+            <select id="recipientSelect" class="to-select">
+              <option value="">Everyone</option>
+            </select>
+            <span id="recipientHint" class="to-hint">Only this person will receive it</span>
+          </div>
+
+          <div id="replyBanner" class="reply-banner" style="display:none;">
+            <div>
+              <small>Replying to <strong id="replyBannerName"></strong></small>
+              <p id="replyBannerText"></p>
+            </div>
+            <button id="cancelReplyBtn" type="button">✕</button>
+          </div>
+
+          <textarea id="messageInput" rows="3" placeholder="Write a message…"></textarea>
+
+          <div id="attachStrip" class="attach-strip">
+            <div id="filesChip" class="chip" style="display:none;">
+              <span class="chip-icon">📄</span>
+              <span id="selectedFiles" class="chip-text">No file selected</span>
+              <button type="button" id="clearFilesBtn" class="chip-x" title="Remove files">✕</button>
+            </div>
+            <div id="voiceChip" class="chip" style="display:none;">
+              <span class="chip-icon">🎤</span>
+              <span id="voiceStatus" class="chip-text">Voice note ready</span>
+              <button type="button" id="playBtn" class="chip-x" title="Play" data-idle="▶">▶</button>
+              <button type="button" id="deleteVoiceBtn" class="chip-x" title="Delete voice">✕</button>
+            </div>
+          </div>
+
+          <input type="file" id="fileInput" multiple hidden>
+
+          <div class="composer-bar">
+            <div class="tool-btn-wrap">
+              <button type="button" id="attachBtn" class="tool-btn attach-btn" title="Attach file">📎</button>
+              <span class="tool-btn-label">Attach File</span>
+            </div>
+            <div class="tool-btn-wrap">
+              <button type="button" id="micBtn" class="tool-btn mic-btn" title="Record voice">🎤</button>
+              <span class="tool-btn-label">Voice</span>
+            </div>
+            <span id="recIndicator" class="rec-indicator" style="display:none;">
+              <i></i><span id="recTimer">0:00</span>
+            </span>
+            <button type="button" id="sendAllBtn" class="send-one-btn">Send <span>➤</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUDIO PLAYER -->
+      <audio id="voicePlayer" hidden></audio>
+
+      <!-- SETTINGS -->
+      <div id="settingsView" class="page-view" style="display: none;">
+        <div class="page-header">
+          <div class="round-icon">⚙️</div>
+          <div><h2>Settings</h2><p>Manage your account and view system status.</p></div>
+        </div>
+        <div class="settings-panel">
+          <div class="status-grid">
+            <div class="status-card ok">
+              <div class="status-icon">🟢</div>
+              <div><strong>Server</strong><span>Connected</span></div>
+            </div>
+            <div class="status-card ok">
+              <div class="status-icon">📤</div>
+              <div><strong>File Transfer</strong><span>Active</span></div>
+            </div>
+            <div class="status-card ok">
+              <div class="status-icon">🖨️</div>
+              <div><strong>Printing</strong><span>Available</span></div>
+            </div>
+            <div class="status-card ok">
+              <div class="status-icon">🌐</div>
+              <div><strong>Connection</strong><span>Online</span></div>
+            </div>
+          </div>
+
+          <div class="account-card">
+            <div class="account-avatar">👤</div>
+            <div class="account-info">
+              <strong id="settingsUserName">User</strong>
+              <small id="settingsUserId">id</small>
+            </div>
+            <button id="changePasscodeBtn" class="choose-btn">🔒 Change Password</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHANGE PASSWORD MODAL -->
+      <div id="changePasswordModal" class="sending-progress">
+        <div class="sending-box modal-box">
+          <div class="sending-icon">🔒</div>
+          <h2>Change Password</h2>
+          <input type="password" id="oldPasswordInput" placeholder="Current password" class="modal-input">
+          <input type="password" id="newPasswordInput" placeholder="New password" class="modal-input">
+          <input type="password" id="confirmPasswordInput" placeholder="Confirm new password" class="modal-input">
+          <div id="changePasswordError" class="login-error"></div>
+          <div class="modal-buttons">
+            <button id="submitPasswordChange" class="popup-yes">Save</button>
+            <button id="cancelPasswordChange" class="popup-no">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABOUT -->
+      <div id="aboutView" class="page-view" style="display: none;">
+        <div class="about-panel">
+          <div class="about-logo"><img src="logo.png" alt="Blue Farm"></div>
+          <h2>Blue Farm File Transfer</h2>
+          <div class="about-grid">
+            <div class="about-item"><span>👨‍💻 Developed By</span><strong>Muhammad Kamran</strong></div>
+            <div class="about-item"><span>🎖️ From</span><strong>Pakistan Air Force</strong></div>
+            <div class="about-item"><span>🏷️ Version</span><strong>3.0</strong></div>
+            <div class="about-item"><span>🔒 Access</span><strong>ID &amp; Password Login</strong></div>
+          </div>
+          <p class="about-tagline">Growing Together, Feeding Tomorrow.</p>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer>
+      <span>💙 Made with care for Blue Farm</span>
+      <span>Keep both PCs connected to the Wifi or Mobile Hotspot. 📶</span>
+    </footer>
+
+  </div>
+
+  <!-- POPUP -->
+  <div id="customPopup" class="custom-popup">
+    <div class="popup-box">
+      <div id="popupIcon" class="popup-icon">✅</div>
+      <h2 id="popupTitle">File Sent Successfully!</h2>
+      <p id="popupMessage">Your file has been sent successfully.</p>
+      <div id="popupButtons" class="popup-buttons">
+        <button id="popupYes" class="popup-yes">Yes</button>
+        <button id="popupNo" class="popup-no">No</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (err) {
+          console.log('Service worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+
+</html>

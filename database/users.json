@@ -1,0 +1,17 @@
+[
+  {
+    "id": "admin1",
+    "name": "Admin 1",
+    "password": "12345"
+  },
+  {
+    "id": "admin2",
+    "name": "Admin 2",
+    "password": "12345"
+  },
+  {
+    "id": "farm1",
+    "name": "Farm Office",
+    "password": "12345"
+  }
+]

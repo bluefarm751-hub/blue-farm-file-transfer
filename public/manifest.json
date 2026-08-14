@@ -1,0 +1,38 @@
+{
+  "name": "Blue Farm File Transfer",
+  "short_name": "Blue Farm",
+  "description": "Send files, messages and voice notes securely between Blue Farm office PCs.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eaf5ff",
+  "theme_color": "#0868e8",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon-any-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-any-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
